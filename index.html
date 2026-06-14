@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetaDAP Content AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAFAFC;
+    --paper-2:#F1F1F6;
+    --ink:#2B2B36;
+    --navy:#1C125F;
+    --navy-2:#282974;
+    --orange:#FF8100;
+    --orange-2:#FF9200;
+    --orange-soft:#FFE8D1;
+    --line:#E3E2EC;
+    --card:#FFFFFF;
+    --danger:#C0392B;
+    --radius:14px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .bg-texture{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(circle at 10% 6%, rgba(28,18,95,0.05), transparent 38%),
+      radial-gradient(circle at 92% 90%, rgba(255,129,0,0.07), transparent 42%);
+  }
+
+  .wrap{ position:relative; z-index:1; max-width:980px; margin:0 auto; padding:28px 20px 80px; }
+
+  /* ───────── Header ───────── */
+  header{ display:flex; align-items:center; gap:18px; margin-bottom:30px; }
+  .logo-svg{ width:170px; height:auto; flex-shrink:0; }
+  .logo-divider{ width:1px; height:34px; background:var(--line); flex-shrink:0; }
+  .brand h1{
+    font-family:'Fraunces', serif; font-weight:900; font-size:23px;
+    margin:0; letter-spacing:0.01em; color:var(--navy);
+  }
+  .brand p{
+    margin:3px 0 0; font-size:11.5px; color:var(--orange);
+    font-family:'IBM Plex Mono', monospace; letter-spacing:0.08em; font-weight:500;
+  }
+  .settings-btn{
+    margin-left:auto; width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    color:#9C9AAE; transition:all .15s ease; flex-shrink:0;
+  }
+  .settings-btn:hover{ border-color:var(--orange); color:var(--navy); }
+
+  /* ───────── Settings panel ───────── */
+  .settings{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; margin-bottom:24px; display:none;
+  }
+  .settings.open{ display:block; }
+  .settings h3{ margin:0 0 12px; font-size:14px; font-family:'IBM Plex Mono', monospace; color:#9C9AAE; text-transform:uppercase; letter-spacing:.06em; }
+  .settings .row{ display:flex; gap:10px; margin-bottom:10px; }
+  .settings input{ flex:1; }
+  .settings .save{ background:var(--navy); color:#fff; border:none; border-radius:8px; padding:0 18px; font-size:14px; cursor:pointer; font-family:inherit; }
+
+  /* ───────── Form card ───────── */
+  .form-card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:28px; box-shadow:0 1px 2px rgba(28,18,95,0.04);
+  }
+  .form-card h2{
+    font-family:'Fraunces', serif; font-weight:900; font-size:19px; margin:0 0 4px;
+    color:var(--navy); text-transform:uppercase; letter-spacing:0.01em;
+  }
+  .form-card .lede{ margin:0 0 22px; font-size:14px; color:#75748A; line-height:1.6; }
+
+  label{ display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--navy); }
+  .field{ margin-bottom:18px; }
+  .grid-3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+  textarea, select, input[type="text"]{
+    width:100%; font-family:inherit; font-size:14.5px; color:var(--ink);
+    background:var(--paper); border:1px solid var(--line); border-radius:9px;
+    padding:11px 13px; outline:none; transition:border-color .15s ease;
+  }
+  textarea{ min-height:84px; resize:vertical; line-height:1.55; }
+  textarea:focus, select:focus, input:focus{ border-color:var(--orange); }
+  select{ appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2375748A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:34px; cursor:pointer; }
+  .hint{ font-size:12px; color:#A6A4B8; margin-top:5px; }
+
+  .submit-row{ display:flex; align-items:center; gap:14px; margin-top:8px; }
+  .submit-btn{
+    background:var(--navy); color:#fff; border:none; border-radius:9px;
+    padding:13px 26px; font-size:15px; font-weight:600; cursor:pointer;
+    font-family:inherit; display:flex; align-items:center; gap:10px;
+    transition:background .15s ease;
+  }
+  .submit-btn:hover{ background:var(--navy-2); }
+  .submit-btn:disabled{ background:#B6B4C6; cursor:not-allowed; }
+  .submit-btn svg{ width:16px; height:16px; color:var(--orange); }
+
+  .status-line{ font-size:13.5px; color:#75748A; }
+  .status-line.err{ color:var(--danger); font-weight:500; }
+
+  .spinner{
+    width:16px; height:16px; border:2px solid rgba(255,255,255,0.3);
+    border-top-color:var(--orange); border-radius:50%;
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* ───────── Results ───────── */
+  .results{ margin-top:34px; opacity:0; transform:translateY(10px); transition:opacity .4s ease, transform .4s ease; }
+  .results.show{ opacity:1; transform:translateY(0); }
+
+  .results-meta{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--line);
+  }
+  .results-meta h2{ font-family:'Fraunces', serif; font-weight:900; font-size:19px; margin:0; color:var(--navy); text-transform:uppercase; }
+  .meta-tags{ display:flex; gap:8px; flex-wrap:wrap; }
+  .meta-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:#75748A;
+    background:var(--paper-2); border:1px solid var(--line); border-radius:6px; padding:4px 9px;
+  }
+
+  /* Tabs */
+  .tabs{ display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; }
+  .tab{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:.02em;
+    background:transparent; border:1px solid var(--line); border-radius:8px;
+    padding:8px 16px; cursor:pointer; color:#75748A; transition:all .15s ease;
+  }
+  .tab.active{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .tab:hover:not(.active){ border-color:var(--orange); color:var(--navy); }
+
+  /* Certificate card */
+  .cert{
+    position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:30px 30px 30px 78px; display:none; min-height:160px;
+  }
+  .cert.active{ display:block; }
+  .cert::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:54px;
+    background-image:repeating-linear-gradient(to bottom, transparent 0 6px, var(--line) 6px 7px);
+    background-position:center; background-size:1px 13px; background-repeat:repeat-y;
+  }
+  .seal{
+    position:absolute; left:14px; top:30px; width:42px; height:42px; border-radius:50%;
+    border:2px dashed var(--orange); display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces', serif; font-weight:900; font-size:16px; color:var(--navy);
+    background:var(--orange-soft);
+  }
+  .cert-body{
+    font-size:14.5px; line-height:1.75; white-space:pre-wrap; color:var(--ink);
+    font-family:'Inter', sans-serif;
+  }
+  .cert-foot{ display:flex; justify-content:flex-end; margin-top:18px; }
+  .copy-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--navy-2);
+    background:transparent; border:1px solid var(--navy-2); border-radius:7px;
+    padding:7px 14px; cursor:pointer; transition:all .15s ease;
+    display:flex; align-items:center; gap:7px;
+  }
+  .copy-btn:hover{ background:var(--navy-2); color:#fff; }
+  .copy-btn svg{ width:13px; height:13px; }
+
+  .hashtags{ margin-top:22px; padding-top:16px; border-top:1px dashed var(--line); display:flex; gap:8px; flex-wrap:wrap; }
+  .hashtag{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--orange); background:var(--orange-soft); border-radius:5px; padding:3px 9px; }
+
+  /* Empty state */
+  .empty{
+    text-align:center; padding:50px 20px; color:#A6A4B8;
+    border:1px dashed var(--line); border-radius:var(--radius); margin-top:34px;
+  }
+  .empty .badge{
+    margin:0 auto 14px; width:46px; height:46px; border-radius:50%;
+    background:var(--navy); border:2px solid var(--orange); color:var(--orange);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces', serif; font-weight:900; font-size:20px;
+  }
+  .empty p{ font-size:14px; margin:0; line-height:1.7; max-width:380px; margin:0 auto; }
+
+  footer{ text-align:center; margin-top:50px; font-size:12px; color:#C2C0D2; font-family:'IBM Plex Mono', monospace; }
+
+  @media (max-width:640px){
+    .grid-3{ grid-template-columns:1fr; }
+    .form-card{ padding:20px; }
+    .cert{ padding:26px 18px 26px 60px; }
+    .cert::before{ width:40px; }
+    .seal{ left:8px; width:34px; height:34px; font-size:13px; }
+    .logo-svg{ width:130px; }
+    .logo-divider{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-texture"></div>
+<div class="wrap">
+
+  <header>
+    <svg class="logo-svg" viewBox="0 0 263 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MetaDAP">
+      <path d="M66.5392 39.9393C66.5392 40.2234 66.59 40.4171 66.6915 40.5205C66.8183 40.5979 67.0593 40.6754 67.4145 40.7529L68.7846 41.0629V41.8378H63V41.0629L64.4081 40.7529C64.7887 40.6754 65.0297 40.585 65.1312 40.4817C65.258 40.3784 65.3214 40.1847 65.3214 39.9005V16.296C65.3214 16.0119 65.258 15.8181 65.1312 15.7148C65.0297 15.6115 64.7887 15.5211 64.4081 15.4436L63 15.1336V14.3587H72.7424L80.5821 31.6003L87.5844 14.3587H97.6313V15.1336L96.2232 15.4436C95.8427 15.5211 95.589 15.6115 95.4621 15.7148C95.3606 15.8181 95.3099 16.0119 95.3099 16.296V39.9005C95.3099 40.1847 95.3606 40.3784 95.4621 40.4817C95.589 40.585 95.8427 40.6754 96.2232 40.7529L97.6313 41.0629V41.8378H85.3011V41.0629L86.6711 40.7529C87.0263 40.6754 87.2546 40.5979 87.3561 40.5205C87.483 40.4171 87.5464 40.2234 87.5464 39.9393V17.6521L77.8801 41.8378H76.7384L66.5392 18.6595V39.9393Z" fill="#1C125F"/>
+      <path d="M108.36 31.5616C108.385 34.4287 108.829 36.6113 109.692 38.1095C110.58 39.6076 112.229 40.3567 114.639 40.3567C115.832 40.3567 116.885 40.1759 117.798 39.8143C118.737 39.4527 119.701 38.936 120.69 38.2645L121.185 39.0006C118.825 40.9637 115.705 41.9453 111.823 41.9453C108.322 41.9453 105.556 41.0929 103.527 39.3881C101.522 37.6575 100.52 35.139 100.52 31.8328C100.52 28.7073 101.548 26.3181 103.603 24.665C105.658 23.0118 108.538 22.1853 112.242 22.1853C114.347 22.1853 116.123 22.5211 117.57 23.1926C119.016 23.8642 120.081 24.7683 120.766 25.9048C121.477 27.0155 121.832 28.2553 121.832 29.6243C121.832 30.3217 121.768 30.9675 121.642 31.5616H108.36ZM112.013 23.1151C110.618 23.1151 109.667 23.7092 109.159 24.8974C108.652 26.0856 108.385 27.9712 108.36 30.5542H114.753V27.6483C114.753 26.0727 114.563 24.9233 114.183 24.2C113.827 23.4768 113.104 23.1151 112.013 23.1151Z" fill="#1C125F"/>
+      <path d="M124.504 23.6576V22.6502C125.29 22.6502 125.874 22.5856 126.254 22.4565C126.635 22.3273 127.015 22.0949 127.396 21.7591L134.17 15.5598H134.512V22.6502H139.422V23.6576H134.512V36.6759C134.512 37.9158 134.652 38.794 134.931 39.3106C135.236 39.8014 135.743 40.0467 136.453 40.0467C137.011 40.0467 137.506 39.9305 137.938 39.698C138.369 39.4656 138.838 39.0652 139.346 38.4969L139.954 39.2331C138.356 41.0412 135.997 41.9453 132.876 41.9453C130.77 41.9453 129.261 41.4932 128.347 40.5892C127.434 39.6851 126.977 38.2774 126.977 36.366V23.6576H124.504Z" fill="#1C125F"/>
+      <path d="M156.558 41.8688C155.848 41.8688 155.34 41.7268 155.036 41.4426C154.757 41.1327 154.617 40.2405 154.617 39.5431V39.3493C152.917 41.0283 150.494 41.8678 147.348 41.8678C145.699 41.8678 144.405 41.4932 143.467 40.7442C142.553 39.9693 142.097 38.7811 142.097 37.1796C142.097 35.5781 142.553 34.3254 143.467 33.4213C144.405 32.5173 145.763 31.8715 147.539 31.4841C149.315 31.0966 151.674 30.8641 154.617 30.7867V27.9583C154.617 26.5118 154.338 25.4786 153.78 24.8587C153.222 24.2129 152.245 23.89 150.85 23.89C149.683 23.89 148.592 24.0579 147.577 24.3937C146.587 24.7037 145.572 25.1816 144.532 25.8273L144.038 25.0911C145.255 24.2129 146.714 23.5155 148.414 22.9989C150.139 22.4565 152.067 22.1853 154.199 22.1853C157.066 22.1853 159.108 22.7664 160.326 23.9288C161.543 25.0653 162.152 26.7184 162.152 28.8881V40.0091C162.152 40.2932 162.203 40.4869 162.305 40.5902C162.431 40.6936 162.685 40.784 163.066 40.8615L164.398 41.1714V41.8688H156.558ZM151.611 39.4268C152.702 39.4268 153.704 38.9877 154.617 38.1095V31.8328C153.196 31.9361 152.118 32.1686 151.382 32.5302C150.647 32.866 150.139 33.3567 149.86 34.0025C149.606 34.6483 149.48 35.5265 149.48 36.6372C149.48 37.6187 149.645 38.329 149.974 38.7682C150.33 39.2073 150.875 39.4268 151.611 39.4268Z" fill="#1C125F"/>
+      <path d="M167.539 40.6364C167.92 40.5589 168.161 40.4685 168.263 40.3651C168.389 40.2618 168.453 40.0681 168.453 39.784V16.296C168.453 16.0119 168.389 15.8181 168.263 15.7148C168.161 15.6115 167.92 15.5211 167.539 15.4436L166.131 15.1336V14.3587H177.777C183.105 14.3587 187.164 15.379 189.955 17.4196C192.745 19.4602 194.141 23.0767 194.141 28.0361C194.141 32.9955 192.745 36.6198 189.955 38.6604C187.164 40.7009 183.105 41.7212 177.777 41.7212H166.131V40.9463L167.539 40.6364ZM176.216 40.5589H177.777C179.882 40.5589 181.506 40.1843 182.648 39.4353C183.79 38.6604 184.589 37.3947 185.045 35.6382C185.502 33.8818 185.73 31.2648 185.73 28.0361C185.73 24.8073 185.502 22.1982 185.045 20.4417C184.589 18.6853 183.79 17.4325 182.648 16.6834C181.506 15.9085 179.882 15.5211 177.777 15.5211H176.216V40.5589Z" fill="#FF8100"/>
+      <path d="M212.269 40.9308L213.906 40.7758C214.261 40.7241 214.439 40.5821 214.439 40.3496C214.439 40.2204 214.401 40.0655 214.324 39.8847L211.813 34.2279H202.984L200.7 39.8847C200.624 40.0655 200.586 40.2204 200.586 40.3496C200.586 40.5821 200.764 40.7241 201.119 40.7758L202.755 40.9308V41.7057H196.971V40.9308L198.379 40.7758C198.683 40.75 198.899 40.6725 199.026 40.5433C199.153 40.4142 199.292 40.1817 199.444 39.8459L209.986 14.2812H211.204L222.354 39.8459C222.507 40.1817 222.646 40.4142 222.773 40.5433C222.9 40.6725 223.115 40.75 223.42 40.7758L224.828 40.9308V41.7057H212.269V40.9308ZM211.318 33.0655L207.208 23.8054L203.44 33.0655H211.318Z" fill="#FF8100"/>
+      <path d="M251.832 22.534C251.832 24.6262 251.337 26.2664 250.348 27.4546C249.384 28.6169 247.874 29.4564 245.819 29.973C243.764 30.4638 241.011 30.7092 237.561 30.7092H236.571V39.7685C236.571 40.0527 236.622 40.2464 236.724 40.3497C236.85 40.453 237.104 40.5434 237.485 40.6209L239.121 40.9696V41.7445H226.486V40.9696L227.895 40.6597C228.275 40.5822 228.516 40.4918 228.618 40.3885C228.744 40.2851 228.808 40.0914 228.808 39.8073V16.296C228.808 16.0119 228.744 15.8181 228.618 15.7148C228.516 15.6115 228.275 15.5211 227.895 15.4436L226.486 15.1336V14.3587H237.561C241.011 14.3587 243.764 14.617 245.819 15.1336C247.874 15.6244 249.384 16.4639 250.348 17.6521C251.337 18.8144 251.832 20.4417 251.832 22.534ZM236.571 29.5468H237.903C239.4 29.5468 240.567 29.3143 241.405 28.8494C242.267 28.3845 242.889 27.6483 243.269 26.6409C243.65 25.6336 243.84 24.2646 243.84 22.534C243.84 20.8034 243.65 19.4344 243.269 18.427C242.889 17.4196 242.267 16.6834 241.405 16.2185C240.567 15.7536 239.4 15.5211 237.903 15.5211H236.571V29.5468Z" fill="#FF8100"/>
+      <path d="M50.5283 21.1573C50.5283 23.3938 48.7415 25.2086 46.52 25.2286L36.9184 25.2264L36.8594 27.9847H46.8573C49.6408 27.9847 51.8973 25.5449 51.8973 22.5352C51.8973 19.5256 49.5164 17.0732 46.7328 17.0732C46.6672 17.0733 46.5254 17.0734 46.4839 17.0734C48.7175 17.0734 50.5283 18.9087 50.5283 21.1573Z" fill="#1C125F"/>
+      <path d="M47.1372 30.7409H36.9184L36.8594 27.9847H46.8573C49.6408 27.9847 51.8973 25.5449 51.8973 22.5352C51.8973 19.5256 49.5164 17.0732 46.7328 17.0732C46.6602 17.0733 46.5088 17.0734 46.4839 17.0734C47.4794 17.0232 48.1481 17.16 48.2958 17.2127C49.6112 17.5285 50.7931 18.3666 51.6414 19.5852C52.4898 20.8037 52.9526 22.328 52.9515 23.9001C52.9513 25.7086 52.3375 27.443 51.2451 28.7218C50.1527 30.0005 48.7239 30.7409 47.1372 30.7409Z" fill="#282974"/>
+      <path d="M47.9462 30.6784C49.3063 30.4134 50.6774 29.535 51.5688 28.3035C52.4603 27.072 52.9497 25.5101 52.9498 23.8958C52.9496 22.0876 52.3361 20.3534 51.2441 19.0746C50.1522 17.7957 48.6712 17.0768 47.1268 17.0759L37.3374 17.0881V20.8463L32.3594 13.2046H47.1062C49.4387 13.2046 56.7833 16.259 53.7329 27.0786C52.2757 29.0274 50.139 30.3358 47.9462 30.6784Z" fill="#FF9200"/>
+      <path d="M56.0041 20.026C56.0039 22.616 55.1901 25.1299 53.7329 27.0786C56.7833 16.259 49.4387 13.2046 47.1062 13.2046H32.3594L37.3373 5.4375V9.32091L46.8748 9.33865C49.2958 9.33865 51.6178 10.4646 53.3298 12.4688C55.0419 14.4731 56.0038 17.1914 56.0041 20.026Z" fill="#FF8100"/>
+      <path d="M18.6703 33.9254L23.6555 41.5765L23.6482 13.3173C23.6481 12.8012 24.0602 12.3828 24.5685 12.3828H27.2516L24.1771 7.40625H21.6571H20.1628C19.3092 7.40625 18.6172 8.09824 18.6172 8.95185V9.45577L18.6703 33.9254Z" fill="#1C125F"/>
+      <path d="M21.1593 37.7464L18.6703 33.9254L18.6172 9.45577V9.12358V8.95185C18.6172 8.09824 19.3092 7.40625 20.1628 7.40625H20.3345H21.6571H24.1771L25.3923 9.89794L22.0797 9.89388C21.5713 9.89388 21.1593 10.3123 21.1593 10.8285V37.7464Z" fill="#282974"/>
+      <path d="M21.25 7.40625H26.57C27.0351 7.40627 27.5051 7.57806 27.9093 7.84581C28.3134 8.11357 28.5659 8.48151 28.888 8.96435C29.198 9.42892 36.9697 21.6571 36.9697 21.6571C37.2094 22.1287 37.3368 22.6661 37.3388 23.2139V48.6283L33.7784 48.6279C33.4025 48.6279 33.042 48.4542 32.7761 48.145C32.5103 47.8359 32.361 47.4166 32.361 46.9794V24.0631C32.3613 23.8129 32.3009 23.5677 32.1868 23.3556C32.1868 23.3556 23.2657 8.83878 23.1327 8.63123C22.9996 8.42369 22.8592 8.23586 22.599 8.00937C22.4134 7.84785 22.1485 7.70477 21.9481 7.62723C21.5279 7.46461 21.25 7.40625 21.25 7.40625Z" fill="#FF8100"/>
+      <path d="M21.25 7.40673L24.0809 7.40625C24.5461 7.40627 25.016 7.57806 25.4202 7.84581C25.8244 8.11357 26.0794 8.47982 26.399 8.96435C28.5932 12.291 34.4806 21.6571 34.4806 21.6571C34.7204 22.1287 34.8478 22.6661 34.8497 23.2139V48.6283L33.7784 48.6284C33.4025 48.6284 33.042 48.4547 32.7761 48.1455C32.5103 47.8364 32.361 47.4171 32.361 46.9799V24.0636C32.3613 23.8134 32.3009 23.5682 32.1868 23.3561C32.1868 23.3561 23.2657 8.83926 23.1327 8.63171C22.9996 8.42416 22.8592 8.23634 22.599 8.00984C22.4134 7.84832 22.1485 7.70525 21.9481 7.62771C21.5279 7.46509 21.25 7.40673 21.25 7.40673Z" fill="#FF9200"/>
+      <path d="M8.06183 25.2975C6.70171 25.5625 5.33068 26.4409 4.43923 27.6725C3.54777 28.904 3.05841 30.4659 3.05823 32.0803C3.05849 33.8886 3.67201 35.6228 4.76394 36.9017C5.85586 38.1805 7.33682 38.8994 8.88129 38.9004L18.6707 38.8882V35.1298L23.6484 42.7718L8.90183 42.7718C6.56932 42.7718 -0.775227 39.7173 2.27518 28.8974C3.73238 26.9485 5.86905 25.6402 8.06183 25.2975Z" fill="#FF9200"/>
+      <path d="M0.0039959 35.9502C0.00411415 33.3601 0.817987 30.8462 2.27518 28.8974C-0.775227 39.7173 6.56932 42.7718 8.90183 42.7718L23.6484 42.7718L18.6707 50.5391V46.6555L9.13329 46.6378C6.71222 46.6378 4.3903 45.5118 2.67825 43.5075C0.966208 41.5033 0.00425529 38.7848 0.0039959 35.9502Z" fill="#FF8100"/>
+      <path d="M9.46784 30.7468C7.2463 30.7668 5.45951 32.5817 5.45951 34.8182C5.45951 37.0668 7.16449 38.9022 9.39817 38.9022C9.35666 38.9022 9.21489 38.9023 9.14919 38.9024C6.36569 38.9024 4.1092 36.4499 4.1092 33.4402C4.1092 30.4305 6.36569 27.9906 9.14919 27.9906H18.6069V27.9905H32.358V30.7466H19.0881L19.0881 30.749L9.46784 30.7468Z" fill="#282974"/>
+      <path d="M8.86903 25.2344C7.28237 25.2344 5.85352 25.9748 4.76115 27.2535C3.66877 28.5323 3.05495 30.2667 3.05469 32.0753C3.05363 33.6475 3.51643 35.1718 4.36479 36.3904C5.21315 37.609 6.39499 38.4471 7.71038 38.7629C7.85808 38.8156 8.40235 38.9524 9.3979 38.9022C9.37302 38.9022 9.22155 38.9023 9.14892 38.9024C6.36542 38.9024 4.10894 36.4499 4.10894 33.4402C4.10894 30.4305 6.36542 27.9906 9.14892 27.9906H19.1469L19.1468 27.9905H32.3579V25.2344H8.86903Z" fill="#1C125F"/>
+    </svg>
+    <div class="logo-divider"></div>
+    <div class="brand">
+      <h1>Content AI</h1>
+      <p>RWA MARKETING ENGINE</p>
+    </div>
+    <button class="settings-btn" id="settingsToggle" title="Cấu hình kết nối" aria-label="Cấu hình kết nối">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+  </header>
+
+  <div class="settings" id="settingsPanel">
+    <h3>Kết nối n8n</h3>
+    <div class="row">
+      <input type="text" id="webhookUrl" placeholder="https://n8n.metalife.io.vn/webhook/content-generate">
+    </div>
+    <div class="row">
+      <input type="text" id="apiKey" placeholder="x-api-key">
+      <button class="save" id="saveSettings">Lưu</button>
+    </div>
+    <p class="hint">Lưu trong trình duyệt này. Lấy URL từ node Webhook Trigger (Production URL) và key từ credential Header Auth trong n8n.</p>
+  </div>
+
+  <div class="form-card">
+    <h2>Tạo nội dung mới</h2>
+    <p class="lede">Mô tả chủ đề bạn muốn truyền tải — AI sẽ soạn riêng cho Facebook, Zalo, LinkedIn và Email theo đúng văn phong MetaDAP.</p>
+
+    <div class="field">
+      <label for="topic">Chủ đề</label>
+      <textarea id="topic" placeholder="VD: Giải thích tokenization bất động sản cho nhà đầu tư mới"></textarea>
+      <p class="hint">Tối thiểu 5 ký tự — càng cụ thể, nội dung càng sát nhu cầu.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label for="contentType">Loại nội dung</label>
+        <select id="contentType">
+          <option value="social" selected>Social (đa kênh)</option>
+          <option value="blog">Blog</option>
+          <option value="email">Email</option>
+          <option value="faq">FAQ</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="audience">Đối tượng</label>
+        <select id="audience">
+          <option value="individual_investor" selected>Nhà đầu tư cá nhân</option>
+          <option value="startup">Startup / Doanh nghiệp</option>
+          <option value="crypto_community">Cộng đồng crypto</option>
+          <option value="general">Phổ thông</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tone">Tone</label>
+        <select id="tone">
+          <option value="simple" selected>Đơn giản</option>
+          <option value="expert">Chuyên gia</option>
+          <option value="community">Cộng đồng</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="keywords">Từ khoá SEO (tuỳ chọn, cách nhau bằng dấu phẩy)</label>
+      <input type="text" id="keywords" placeholder="tokenization, RWA Vietnam, MetaDAP">
+    </div>
+
+    <div class="submit-row">
+      <button class="submit-btn" id="submitBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+        <span id="submitLabel">Tạo nội dung</span>
+      </button>
+      <span class="status-line" id="statusLine"></span>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-meta">
+      <h2>Nội dung đã tạo</h2>
+      <div class="meta-tags" id="metaTags"></div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="facebook">FACEBOOK</button>
+      <button class="tab" data-tab="zalo">ZALO</button>
+      <button class="tab" data-tab="linkedin">LINKEDIN</button>
+      <button class="tab" data-tab="email">EMAIL</button>
+    </div>
+
+    <div class="cert active" data-cert="facebook"><div class="seal">f</div><div class="cert-body" id="body-facebook"></div><div class="cert-foot"><button class="copy-btn" data-copy="facebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Sao chép</button></div></div>
+    <div class="cert" data-cert="zalo"><div class="seal">Z</div><div class="cert-body" id="body-zalo"></div><div class="cert-foot"><button class="copy-btn" data-copy="zalo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Sao chép</button></div></div>
+    <div class="cert" data-cert="linkedin"><div class="seal">in</div><div class="cert-body" id="body-linkedin"></div><div class="cert-foot"><button class="copy-btn" data-copy="linkedin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Sao chép</button></div></div>
+    <div class="cert" data-cert="email"><div class="seal">@</div><div class="cert-body" id="body-email"></div><div class="cert-foot"><button class="copy-btn" data-copy="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Sao chép</button></div></div>
+
+    <div class="hashtags" id="hashtags"></div>
+  </div>
+
+  <div class="empty" id="emptyState">
+    <div class="badge">M</div>
+    <p>Kết quả sẽ hiện ở đây sau khi bạn tạo nội dung — mỗi kênh là một thẻ riêng, sẵn sàng để sao chép và đăng.</p>
+  </div>
+
+  <footer>METADAP CONTENT AI · TUẦN 3 MVP · v1.0</footer>
+</div>
+
+<script>
+  const els = {
+    settingsToggle: document.getElementById('settingsToggle'),
+    settingsPanel: document.getElementById('settingsPanel'),
+    webhookUrl: document.getElementById('webhookUrl'),
+    apiKey: document.getElementById('apiKey'),
+    saveSettings: document.getElementById('saveSettings'),
+    topic: document.getElementById('topic'),
+    contentType: document.getElementById('contentType'),
+    audience: document.getElementById('audience'),
+    tone: document.getElementById('tone'),
+    keywords: document.getElementById('keywords'),
+    submitBtn: document.getElementById('submitBtn'),
+    submitLabel: document.getElementById('submitLabel'),
+    statusLine: document.getElementById('statusLine'),
+    results: document.getElementById('results'),
+    emptyState: document.getElementById('emptyState'),
+    metaTags: document.getElementById('metaTags'),
+    tabs: document.getElementById('tabs'),
+    hashtags: document.getElementById('hashtags'),
+  };
+
+  const DEFAULTS = {
+    webhookUrl: 'https://n8n.metalife.io.vn/webhook/content-generate',
+    apiKey: 'metadap-secret-2026'
+  };
+
+  function loadConfig(){
+    const url = localStorage.getItem('metadap_webhook_url') || DEFAULTS.webhookUrl;
+    const key = localStorage.getItem('metadap_api_key') || DEFAULTS.apiKey;
+    els.webhookUrl.value = url;
+    els.apiKey.value = key;
+    return { url, key };
+  }
+
+  els.settingsToggle.addEventListener('click', () => {
+    els.settingsPanel.classList.toggle('open');
+  });
+
+  els.saveSettings.addEventListener('click', () => {
+    localStorage.setItem('metadap_webhook_url', els.webhookUrl.value.trim());
+    localStorage.setItem('metadap_api_key', els.apiKey.value.trim());
+    els.settingsPanel.classList.remove('open');
+    els.statusLine.textContent = 'Đã lưu cấu hình.';
+    els.statusLine.className = 'status-line';
+    setTimeout(() => { els.statusLine.textContent = ''; }, 2500);
+  });
+
+  // ── Tabs ──
+  els.tabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab');
+    if (!btn) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.cert').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelector(`.cert[data-cert="${btn.dataset.tab}"]`).classList.add('active');
+  });
+
+  // ── Copy ──
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.copy;
+      const text = document.getElementById('body-' + key).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        const original = btn.innerHTML;
+        btn.innerHTML = 'Đã sao chép ✓';
+        setTimeout(() => { btn.innerHTML = original; }, 1800);
+      } catch (e) {
+        alert('Không thể sao chép tự động — vui lòng chọn văn bản và copy thủ công.');
+      }
+    });
+  });
+
+  // ── Submit ──
+  els.submitBtn.addEventListener('click', async () => {
+    const topic = els.topic.value.trim();
+    if (topic.length < 5) {
+      els.statusLine.textContent = 'Chủ đề quá ngắn — vui lòng nhập ít nhất 5 ký tự.';
+      els.statusLine.className = 'status-line err';
+      return;
+    }
+
+    const { url, key } = loadConfig();
+    if (!url) {
+      els.statusLine.textContent = 'Chưa cấu hình Webhook URL — bấm biểu tượng cấu hình ở trên.';
+      els.statusLine.className = 'status-line err';
+      return;
+    }
+
+    const keywords = els.keywords.value.trim()
+      ? els.keywords.value.split(',').map(k => k.trim()).filter(Boolean)
+      : [];
+
+    const payload = {
+      topic,
+      content_type: els.contentType.value,
+      target_audience: els.audience.value,
+      tone: els.tone.value,
+      keywords,
+      user_id: 'web_mvp_user'
+    };
+
+    els.submitBtn.disabled = true;
+    els.submitLabel.textContent = 'Đang soạn nội dung...';
+    els.submitBtn.insertBefore(spinnerEl(), els.submitBtn.firstChild);
+    els.statusLine.textContent = '';
+    els.statusLine.className = 'status-line';
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeout);
+      const data = await res.json();
+
+      if (!res.ok || data.success === false) {
+        const msg = data?.error?.message || 'Không thể tạo nội dung — vui lòng thử lại.';
+        throw new Error(msg);
+      }
+
+      renderResults(data);
+      els.statusLine.textContent = 'Đã tạo xong và lưu vào Content Calendar.';
+      els.statusLine.className = 'status-line';
+
+    } catch (err) {
+      clearTimeout(timeout);
+      const msg = err.name === 'AbortError'
+        ? 'Hệ thống xử lý quá lâu — vui lòng thử lại sau ít phút.'
+        : ('Lỗi: ' + err.message);
+      els.statusLine.textContent = msg;
+      els.statusLine.className = 'status-line err';
+    } finally {
+      els.submitBtn.disabled = false;
+      els.submitLabel.textContent = 'Tạo nội dung';
+      const sp = els.submitBtn.querySelector('.spinner');
+      if (sp) sp.remove();
+    }
+  });
+
+  function spinnerEl(){
+    const s = document.createElement('span');
+    s.className = 'spinner';
+    return s;
+  }
+
+  function renderResults(data){
+    const outputs = data.outputs || {};
+    document.getElementById('body-facebook').textContent = outputs.facebook || '';
+    document.getElementById('body-zalo').textContent = outputs.zalo || '';
+    document.getElementById('body-linkedin').textContent = outputs.linkedin || '';
+    document.getElementById('body-email').textContent = outputs.email || '';
+
+    els.hashtags.innerHTML = '';
+    (outputs.hashtags || []).forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'hashtag';
+      span.textContent = tag;
+      els.hashtags.appendChild(span);
+    });
+
+    els.metaTags.innerHTML = '';
+    const meta = data.metadata || {};
+    const tags = [
+      data.content_id ? ('ID: ' + data.content_id) : null,
+      meta.model_used ? ('Model: ' + meta.model_used) : null,
+      meta.tokens_used ? ('Tokens: ' + meta.tokens_used) : null,
+    ].filter(Boolean);
+    tags.forEach(t => {
+      const span = document.createElement('span');
+      span.className = 'meta-tag';
+      span.textContent = t;
+      els.metaTags.appendChild(span);
+    });
+
+    // Reset to first tab
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+    document.querySelectorAll('.cert').forEach((c, i) => c.classList.toggle('active', i === 0));
+
+    els.emptyState.style.display = 'none';
+    els.results.classList.add('show');
+  }
+
+  loadConfig();
+</script>
+</body>
+</html>
